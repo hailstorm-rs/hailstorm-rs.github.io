@@ -1,17 +1,17 @@
 ---
-title: Welcome to Starlight
-description: Get started building your docs site with Starlight.
+title: Hailstorm
+description: Distributed load testing framework
 template: splash
 hero:
-  tagline: Congrats on setting up a new Starlight project!
+  tagline: Distributed load testing framework
   image:
-    file: ../../assets/houston.webp
+    file: ../../assets/hailstorm.png
   actions:
-    - text: Example Guide
-      link: /guides/example/
+    - text: Guide
+      link: /guides/
       icon: right-arrow
-    - text: Read the Starlight docs
-      link: https://starlight.astro.build
+    - text: Source code
+      link: https://github.com/dghilardi/hailstorm
       icon: external
       variant: minimal
 ---
@@ -21,16 +21,16 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 ## Next steps
 
 <CardGrid stagger>
-	<Card title="Update content" icon="pencil">
-		Edit `src/content/docs/index.mdx` to see this page change.
+	<Card title="Performant" icon="rocket">
+		Hailstorm is written in rust so it is optimized for low resource usage.
 	</Card>
-	<Card title="Add new content" icon="add-document">
-		Add Markdown or MDX files to `src/content/docs` to create new pages.
+	<Card title="Flexible" icon="seti:json">
+		Write your test scenarios using <a href="https://rune-rs.github.io/">rune</a> scripting language and load them in your hailstorm instance without the need to rebuild or deploy anything.
 	</Card>
-	<Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
+	<Card title="Distributed" icon="seti:puppet">
+		Hailstorm runs in a distributed way where there is a controller node which manages and coordinates the simulation and many agent nodes that executes it.
 	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
+	<Card title="Extensible" icon="puzzle">
+		Hailstorm can also be used as a library, in order to let you have the full control of what you expose to the rune layer or to have metrics exporters that better fits your needs.
 	</Card>
 </CardGrid>

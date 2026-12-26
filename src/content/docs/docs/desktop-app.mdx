@@ -74,4 +74,21 @@ backends:
 | macOS | `~/Library/Application Support/hailstorm-app` |
 | Windows | `%APPDATA%\hailstorm-app` |
 
-The controller has to offer the HTTP API that the app calls. The example controller does not have it. The [app's repository](https://github.com/dghilardi/hailstorm-app#web-frontend) describes the calls, and how to serve the same interface in a browser.
+The controller has to offer the HTTP API that the app calls. The `hailstorm` program does: it is the one inside the app, and it can run on another machine too. Building it needs [Rust](https://rust-lang.org/tools/install/) and [`protoc`](https://protobuf.dev/installation/).
+
+```sh
+cargo install hailstorm --features cli
+hailstorm --address 0.0.0.0:18515
+```
+
+In the settings its address is then `baseUrl: http://10.0.0.5:18515`, with the address of that machine. On Windows the app only accepts `https` addresses and `localhost`, so put the program behind a proxy with a certificate, or reach it through a tunnel:
+
+```sh
+ssh -L 28515:localhost:18515 10.0.0.5    # then baseUrl: http://localhost:28515
+```
+
+:::danger[Private networks only]
+The program has no password. Anyone who can reach its port can run scripts from that machine. Keep it inside a private network or a VPN.
+:::
+
+The example controller does not have this API. The [app's repository](https://github.com/dghilardi/hailstorm-app#web-frontend) describes the calls, and how to serve the same interface in a browser.

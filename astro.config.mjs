@@ -2,6 +2,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import codeTheme from './src/styles/code-theme.json' with { type: 'json' };
+import rune from './src/styles/rune.tmLanguage.json' with { type: 'json' };
 
 const site = 'https://hailstorm-rs.github.io';
 
@@ -24,6 +25,7 @@ export default defineConfig({
       customCss: ['./src/styles/docs.css'],
       expressiveCode: {
         themes: [/** @type {any} */ (codeTheme)],
+        shiki: { langs: [/** @type {any} */ (rune)] },
         styleOverrides: {
           borderRadius: '10px',
           borderColor: 'transparent',

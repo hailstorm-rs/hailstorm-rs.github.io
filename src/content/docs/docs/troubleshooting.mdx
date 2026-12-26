@@ -15,7 +15,7 @@ The agent can't make HTTP calls. If you use the desktop app, [update it](https:/
 
 The script doesn't say where `ActionTrigger` comes from. Add this at the top:
 
-```rust
+```rune
 use hailstorm::bot::ActionTrigger;
 ```
 
@@ -47,7 +47,7 @@ Another program has that port, often a second agent. Give this one [another addr
 
 The calls end without an HTTP status, usually because your service isn't running or the address in the script is wrong. Print the result of a call to see more:
 
-```rust
+```rune
 println!("{:?}", http::get("http://localhost:7878").await);
 ```
 

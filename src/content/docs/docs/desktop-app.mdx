@@ -6,6 +6,7 @@ description: Write, start and stop tests from one window, and save them as .hsp 
 import { Image } from 'astro:assets';
 import { Code } from '@astrojs/starlight/components';
 import curveView from '../../../assets/app-curve.webp';
+import filesView from '../../../assets/app-files.webp';
 import scriptView from '../../../assets/app-script.webp';
 import { firstCurve, projectFile } from '../../../examples/sample.js';
 
@@ -41,10 +42,16 @@ The **File** menu has New, Open, Save and Save As. A test is saved as an `.hsp` 
 
 <Code code={projectFile(firstCurve)} lang="yaml" title="shopper.hsp" />
 
-You can open one from a terminal too:
+Double-click a file to open it. The AppImage is the exception, because it does not register file types.
+
+<Image src={filesView} alt="Two .hsp files in a Finder window, with the Hailstorm icon" />
+
+On Windows and Linux every file gets a window of its own, with its own agent and controller, so you can run two tests side by side. On macOS it takes the place of the open one, after asking whether to save it.
+
+From a terminal:
 
 ```sh
-hailstorm-app -p shopper.hsp
+hailstorm-app shopper.hsp
 ```
 
 ## Control other agents
@@ -54,13 +61,12 @@ The app can drive a controller running somewhere else. List the ones you use in 
 ```yaml title="hailstorm-app/config.yml"
 backends:
   - name: Embedded
-    hostname: localhost
-    port: 54321
+    baseUrl: self
   - name: Staging
     baseUrl: https://load.example.com/api
 ```
 
-The file is created the first time you start the app, in the settings folder of your system:
+`self` is the agent and controller inside the app. The file is created the first time you start the app, in the settings folder of your system:
 
 | System | Folder |
 | --- | --- |

@@ -1,0 +1,172 @@
+---
+import { Image } from 'astro:assets';
+import { Code } from 'astro:components';
+import displayFont from '@fontsource-variable/red-hat-display/files/red-hat-display-latin-wght-normal.woff2?url';
+import textFont from '@fontsource-variable/red-hat-text/files/red-hat-text-latin-wght-normal.woff2?url';
+import appWindow from '../assets/app-script.webp';
+import FeatureIcon from '../components/FeatureIcon.astro';
+import Topology from '../components/Topology.astro';
+import { projectParts, stormCurve } from '../examples/sample.js';
+import codeTheme from '../styles/code-theme.json';
+import '../styles/landing.css';
+
+const title = 'Hailstorm, distributed load testing in Rust';
+const description = 'An open-source framework for distributed load testing. Script your bots, shape the load with a formula, and run it on one machine or across a fleet.';
+const links = {
+  repo: 'https://github.com/dghilardi/hailstorm',
+  app: 'https://github.com/dghilardi/hailstorm-app',
+  download: 'https://github.com/dghilardi/hailstorm-app/releases/latest',
+};
+const curves = [
+  ['Ramp and hold', stormCurve],
+  ['Spike', '80 + 900*tri((t-150)/22)'],
+  ['Waves', '420 + 380*sin(t/24)'],
+  ['Steps', '300*min(3, floor(t/60))'],
+];
+const features = [
+  ['bot', 'Script each bot', 'Write what a user does in Rune: weighted actions, timers, hooks. Load a new version without rebuilding.'],
+  ['curve', 'Shape the load', 'One formula says how many bots are alive at each second: a ramp, a spike, a daily wave.'],
+  ['agents', 'Run across agents', 'Connect agents to a controller, or to other agents. Hailstorm splits the bots between them, down to the last one.'],
+  ['metrics', 'Collect latency histograms', 'Wrap the calls you care about in observe. You get a histogram for each action and outcome, such as the HTTP status.'],
+  ['app', 'Use the desktop app', 'Edit the script and the curve, start and stop the run, and see what every agent is doing.'],
+] as const;
+const project = projectParts(stormCurve);
+const url = new URL('/', Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#17302c" />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/social.png', url)} />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A figure with an orange umbrella walks through a hailstorm shaped like a load curve" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="wrap">
+        <a class="logo" href="/"><img src="/brand/logo-dark.svg" width="203" height="46" alt="Hailstorm" /></a>
+        <nav aria-label="Main">
+          <a href="/docs/quick-start/">Docs</a>
+          <a href="/docs/desktop-app/">App</a>
+          <a href={links.repo}>GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <div class="sky" data-storm>
+        <div class="intro wrap">
+          <h1>Make it hail on your own servers.</h1>
+          <div>
+            <p><strong>Hailstorm is an open-source framework for distributed load testing, written in Rust.</strong> Script your bots, shape the load with a formula, and run it on one machine or across a fleet.</p>
+            <div class="actions">
+              <a class="button main" href="/docs/quick-start/">Run your first load test</a>
+              <a class="button" href={links.download}>Download the app</a>
+            </div>
+          </div>
+        </div>
+        <canvas role="img" aria-label="A load curve drawn as a storm cloud. Hail falls harder where the curve is higher, and a small figure with an umbrella walks through it over five minutes."></canvas>
+        <div class="road">
+          <div class="controls wrap">
+            <div>
+              <label for="formula">Edit the load formula</label>
+              <p id="formula-help">t is the seconds since the start. The result is how many bots Hailstorm keeps alive.</p>
+              <div class="formula">
+                <span aria-hidden="true">f(t) =</span>
+                <textarea id="formula" data-formula-input rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="formula-help formula-problem formula-readout" set:text={stormCurve} />
+              </div>
+              <p id="formula-problem" class="problem" data-problem aria-live="polite" hidden></p>
+              <p id="formula-readout" data-readout></p>
+            </div>
+            <div class="presets" role="group" aria-label="Example curves">
+              {curves.map(([name, formula], i) => <button type="button" data-formula={formula} aria-pressed={String(i === 0)}>{name}</button>)}
+              <button type="button" class="pause" data-pause>Pause</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="paper" aria-label="What it does">
+        <ul class="features wrap">
+          {features.map(([icon, name, text]) => <li><FeatureIcon name={icon} /><h2>{name}</h2><p>{text}</p></li>)}
+        </ul>
+        <div class="project wrap">
+          <div>
+            <img src="/brand/hsp.svg" width="132" height="132" alt="" />
+            <h2>The script and its curve, in one file.</h2>
+            <p>The desktop app saves a test as a .hsp file. Commit it next to the service it checks.</p>
+          </div>
+          <div class="code" tabindex="0" role="region" aria-label="Example .hsp file">
+            <Code code={project.open} lang="yaml" theme={codeTheme} />
+            <Code code={project.script} lang="rust" theme={codeTheme} />
+            <Code code={project.close} lang="yaml" theme={codeTheme} />
+          </div>
+        </div>
+      </section>
+
+      <section class="ways">
+        <div class="wrap">
+          <h2>Three ways to run it.</h2>
+          <ul>
+            <li>
+              <div class="picture"><Image src={appWindow} alt="The desktop app with a test running" widths={[420, 840]} sizes="(max-width: 820px) 460px, 420px" /></div>
+              <h3>On your desktop</h3>
+              <p>Write a test, start it and stop it from one window. The app brings its own agent, for Linux, macOS and Windows.</p>
+              <a class="button" href={links.download}>Download the app</a>
+            </li>
+            <li>
+              <div class="picture"><Topology /></div>
+              <h3>Across machines</h3>
+              <p>Start a controller and connect as many agents as you need. The repository has an example of each, ready to run.</p>
+              <a class="button" href="/docs/controller-and-agents/">Set up a fleet</a>
+            </li>
+            <li>
+              <div class="picture snippets">
+                <Code code="cargo add hailstorm" lang="sh" theme={codeTheme} />
+                <Code code={'ControllerBuilder::default()\n    .metrics_storage(my_storage)\n    .build().await\n    .launch(address).await?;'} lang="rust" theme={codeTheme} />
+              </div>
+              <h3>Inside your Rust code</h3>
+              <p>Keep the latency histograms in your own storage, add functions to the scripts, and start runs from your program.</p>
+              <a class="button" href="/docs/embedding/">Embed Hailstorm</a>
+            </li>
+          </ul>
+          <p class="limits"><strong>What it leaves to you.</strong> There is no hailstorm command and no built-in dashboard. The example controller prints bots and latency in the terminal, and the app shows how the run is going. To keep the numbers, connect your own storage in Rust.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <img src="/brand/logo-dark.svg" width="141" height="32" alt="Hailstorm" loading="lazy" />
+        <ul>
+          <li><a href="/docs/quick-start/">Docs</a></li>
+          <li><a href="https://docs.rs/hailstorm">Rust API</a></li>
+          <li><a href="https://crates.io/crates/hailstorm">crates.io</a></li>
+          <li><a href={`${links.repo}/blob/main/CHANGELOG.md`}>Changelog</a></li>
+          <li><a href={links.app}>Desktop app</a></li>
+          <li><a href={`${links.repo}/blob/main/LICENSE`}>MIT license</a></li>
+        </ul>
+      </div>
+    </footer>
+    <script>
+      import { startStorm } from '../scripts/storm.js';
+      startStorm(document.querySelector<HTMLElement>('[data-storm]')!);
+    </script>
+  </body>
+</html>

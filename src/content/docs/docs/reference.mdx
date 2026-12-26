@@ -1,0 +1,120 @@
+---
+title: Reference
+description: Everything a script can call and every setting, with its default.
+---
+
+## Scripts
+
+### Bots
+
+A bot is a struct with these functions.
+
+| Function | When it runs |
+| --- | --- |
+| `pub fn new(bot)` | For each new bot. Returns the struct. |
+| `pub fn register_bot(bot)` | Once, when the test is loaded. |
+
+The argument of `new`:
+
+| Field | Meaning |
+| --- | --- |
+| `bot.bot_id` | Number of the bot among those of its kind on this agent, from 1. Reused when a bot leaves. |
+| `bot.internal_id` | Number of the bot among all those on this agent. |
+| `bot.global_id` | Number of the bot among all those in the test. |
+
+The argument of `register_bot`:
+
+| Function | What it does |
+| --- | --- |
+| `bot.register_action(trigger, Self::action)` | Adds an action. The function takes only `self`. |
+| `bot.set_interval_millis(1000)` | Pause after each action. 5000 by default, and never 0. |
+
+### `hailstorm::bot`
+
+| Item | What it is |
+| --- | --- |
+| `ActionTrigger::alive(weight)` | Picked at random while the bot is alive. The weight is a decimal number, such as `1.0`. |
+| `ActionTrigger::enter_state(state)` | Runs when the bot enters a state. One action for each state. |
+| `BotState::Stopping` | The bot is about to leave. |
+| `BotState::Initializing`, `Running`, `Custom(n)` | Entered only when a function you added in Rust sends `BotStateChange`. |
+
+### `hailstorm::metrics`
+
+| Function | What it does |
+| --- | --- |
+| `PerformanceRegistry::new(name)` | Prepares the metrics of a bot. Use the name of its struct. |
+| `perf.observe(action, call).await` | Times `call` and returns its result. See [Metrics](/docs/metrics/). |
+
+### `hailstorm::env`
+
+| Function | What it does |
+| --- | --- |
+| `read(name)` | An environment variable of the agent, or `None`. The example agents and the app add `hsa_` to the name. |
+
+### `hailstorm::storage`
+
+| Function | What it does |
+| --- | --- |
+| `get_bot_storage(name, bot_id)` | A set of texts that belongs to that bot number. |
+| `storage.read(key)` | The text, or `None`. |
+| `storage.write(key, text)` | Changes it, in the memory of the agent. |
+
+`env`, `storage`, [`http`](https://docs.rs/rune-modules/latest/rune_modules/http/index.html) and [`json`](https://docs.rs/rune-modules/latest/rune_modules/json/index.html) are there in the example agents and in the app. In your own agent you choose [what to install](/docs/embedding/#your-own-agent).
+
+## Formulas
+
+A formula has one variable, `t`, the seconds since the start.
+
+| Group | Names |
+| --- | --- |
+| Shapes | `rect(x)`, `tri(x)`, `step(x)`, `trapz(x, base, top)`, `costrapz(x, base, top)` |
+| Operators | `+`, `-`, `*`, `/`, `%`, `^`, and parentheses |
+| Constants | `pi`, `e` |
+| Rounding | `floor`, `ceil`, `round`, `abs`, `signum`, `min`, `max` |
+| Powers | `sqrt`, `exp`, `ln` |
+| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
+
+`-2^2` is `-4`, and `2^3^2` is `2^9`.
+
+## Settings of the examples
+
+Both programs read a file in `config/`, in the folder you start them from. `hs_` followed by the name of a setting replaces it from the environment, with a dot between section and name: `hs_address`, `hs_simulation.running_max`.
+
+### `hailstorm-controller`
+
+| Setting | What it is |
+| --- | --- |
+| `address` | Address and port for the agents. |
+| `script_path` | The script to send. |
+| `[clients_distribution]` | One line for each bot: its name and its curve. |
+
+### `hailstorm-agent`
+
+| Setting | What it is |
+| --- | --- |
+| `address` | Address and port for other agents. |
+| `agent_id` | A number that no other agent has. Random if missing. |
+| `[upstream]` | One line for each controller or agent to connect to. The names are up to you. |
+| `[simulation] running_max` | Most bots of each kind. No limit if missing. |
+| `[simulation] rate_max` | Most bots of each kind started every 1.5 seconds. No limit if missing. |
+
+## Agent
+
+Limits you can set in Rust with `SimulationParams`:
+
+| Function | Default |
+| --- | --- |
+| `max_running(bots)` | no limit |
+| `max_rate(bots)` | no limit |
+| `action_timeout(duration)` | 60 seconds |
+| `stop_timeout(duration)` | 5 seconds |
+| `instruction_budget(instructions)` | 1,000,000 |
+
+## Timing
+
+| What | How often |
+| --- | --- |
+| The curve is worked out | every 1.5 seconds |
+| Agents collect their numbers | every 3 seconds |
+| Agents send them to the level above | every 5 seconds |
+| An agent that is silent is given up | after 60 seconds |

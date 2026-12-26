@@ -1,0 +1,55 @@
+@import './brand.css';
+
+:root {
+  --sl-font: var(--font-text);
+  --sl-font-mono: var(--font-code);
+  --sl-content-width: 47rem;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e6ede8;
+  --sl-color-gray-2: #c3d1ca;
+  --sl-color-gray-3: #93a9a1;
+  --sl-color-gray-4: #4f665f;
+  --sl-color-gray-5: #2c433d;
+  --sl-color-gray-6: #1b302b;
+  --sl-color-black: #122420;
+  --sl-color-bg-nav: #0e1f1c;
+  --sl-color-bg-sidebar: #0e1f1c;
+  --sl-color-accent-low: #4a2a10;
+  --sl-color-accent: #fe8019;
+  --sl-color-accent-high: #ffc48f;
+  --sl-color-text-accent: #ff9a47;
+  --sl-color-text-invert: #13231f;
+  --sl-color-bg-accent: #fe8019;
+}
+:root[data-theme='light'] {
+  --sl-color-white: #132622;
+  --sl-color-gray-1: #17302c;
+  --sl-color-gray-2: #2b453f;
+  --sl-color-gray-3: #4a625b;
+  --sl-color-gray-4: #8ba199;
+  --sl-color-gray-5: #c3d1ca;
+  --sl-color-gray-6: #e6ede7;
+  --sl-color-gray-7: #f3f6f2;
+  --sl-color-black: #fbfcfa;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #fbfcfa;
+  --sl-color-accent-low: #d6e8df;
+  --sl-color-accent: #1c6655;
+  --sl-color-accent-high: #12463a;
+  --sl-color-text-accent: #1c6655;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg-accent: #17302c;
+}
+h1, .sl-markdown-content :is(h2, h3) { font-family: var(--font-display); font-weight: 900; letter-spacing: -.018em; text-wrap: balance; }
+.sl-markdown-content :is(h2, h3):not(:first-child) { margin-top: 2em; }
+.sl-markdown-content a:not([class]) { text-underline-offset: 3px; }
+/* On a phone each row of a table becomes a small block, so nothing breaks or scrolls sideways. */
+@media (max-width: 36rem) {
+  .sl-markdown-content :is(table, tbody, tr, td):not(.not-content *) { display: block; }
+  .sl-markdown-content thead:not(.not-content *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sl-markdown-content tr { padding-block: .7rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+  .sl-markdown-content :is(td, td:first-child, td:last-child) { margin: 0; padding: 0 0 .15rem; border: 0; }
+  .sl-markdown-content td code { overflow-wrap: anywhere; }
+}
+.sl-markdown-content img { border-radius: 10px; }
+.sidebar-content a { font-weight: 500; }

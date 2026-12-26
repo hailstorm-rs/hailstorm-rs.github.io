@@ -1,0 +1,106 @@
+---
+title: Bots
+description: Write what one user of your service does, in a script you can change without recompiling.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { shopper } from '../../../examples/sample.js';
+
+A bot is one simulated user. You write it in [Rune](https://rune-rs.github.io), a scripting language that looks like Rust, so you can change a test without compiling anything.
+
+<Code code={shopper} lang="rust" title="examples/shopper.rn" />
+
+A script can hold several bots. Each is a struct with a `new` and a `register_bot` function, and the name of the struct is the name you give its [curve](/docs/load-shapes/).
+
+## Create a bot
+
+Hailstorm calls `new` each time the curve asks for one more bot. The argument tells bots apart:
+
+- `bot.bot_id` counts from 1 on each agent. When a bot leaves, the next one takes its number.
+- `bot.global_id` is different for every bot in the test, on every agent.
+
+Whatever you put in the struct stays there for the life of the bot, so an action can change `self.cart` and the next one finds it.
+
+## Choose what it does
+
+`register_bot` runs once, when the test is loaded. It lists the actions and how often to pick them:
+
+```rust
+pub fn register_bot(bot) {
+    bot.set_interval_millis(1000);
+    bot.register_action(ActionTrigger::alive(8.0), Self::browse);
+    bot.register_action(ActionTrigger::alive(2.0), Self::checkout);
+}
+```
+
+Weights are relative. Here a bot browses eight times out of ten and checks out the other two.
+
+After each action the bot pauses, for 5 seconds unless you call `set_interval_millis`. The pause begins when the action ends, so when your service slows down each bot asks for less, like a person waiting for a page. The first action comes at a random moment, so bots never move in step.
+
+## Call your service
+
+The example agents and the desktop app come with [`http`](https://docs.rs/rune-modules/latest/rune_modules/http/index.html) and [`json`](https://docs.rs/rune-modules/latest/rune_modules/json/index.html). `http::get` is enough for a simple request. `http::Client` does the rest:
+
+```rust
+pub async fn order(self) {
+    let response = http::Client::new()
+        .post("http://localhost:7878/orders")
+        .header("Content-Type", "application/json")
+        .bearer_auth("secret")
+        .body_bytes(json::to_bytes(#{ sku: 42, quantity: 1 })?)
+        .send()
+        .await?;
+    let order = response.json().await?;
+    self.last_order = order["id"];
+}
+```
+
+To call something that isn't HTTP, [add your own functions](/docs/embedding/#your-own-agent) to an agent.
+
+:::note[Failed calls are quiet]
+An action that ends with an error, for example because of `?`, just stops there and nothing is logged. Time your calls with [`observe`](/docs/metrics/) to see how many fail. Mistakes in the script, such as a missing field, are printed by the agent.
+:::
+
+## Say goodbye
+
+A bot can tidy up when the curve goes down or the test is stopped:
+
+```rust
+use hailstorm::bot::{ActionTrigger, BotState};
+
+pub fn register_bot(bot) {
+    bot.register_action(ActionTrigger::alive(1.0), Self::browse);
+    bot.register_action(ActionTrigger::enter_state(BotState::Stopping), Self::log_out);
+}
+```
+
+If an action is still running it is cancelled first. `log_out` then has 5 seconds.
+
+## Give each bot its own data
+
+Environment variables of the agent, for addresses and tokens. The example agents and the app only show the ones that start with `hsa_`, so this reads `hsa_BASE_URL`:
+
+```rust
+let base = hailstorm::env::read("BASE_URL").unwrap_or("http://localhost:7878");
+```
+
+Text that belongs to a bot number, for logins and other test users:
+
+```rust
+pub fn new(bot) {
+    let users = hailstorm::storage::get_bot_storage("users", bot.bot_id);
+    Self { email: users.read("email") }
+}
+```
+
+`read` returns an option, and `users.write("email", "ada@example.com")` changes the value for this bot and for the next one with the same number. The agent keeps it all in memory. To start from a CSV file, [write your own agent](/docs/embedding/#your-own-agent).
+
+## Try a script with one bot
+
+From the [repository](https://github.com/dghilardi/hailstorm), this runs a single bot for a minute, without a controller or a curve:
+
+```sh
+cargo run --example user_runner -- --model Shopper --script examples/shopper.rn
+```
+
+It prints nothing on its own. Add `println!` to your actions to follow what the bot does.

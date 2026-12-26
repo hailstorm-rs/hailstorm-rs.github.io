@@ -1,0 +1,22 @@
+@import '@fontsource-variable/red-hat-display/wght.css';
+@import '@fontsource-variable/red-hat-text/wght.css';
+@import '@fontsource-variable/red-hat-mono/wght.css';
+
+:root {
+  --font-display: 'Red Hat Display Variable', 'Red Hat Display', system-ui, sans-serif;
+  --font-text: 'Red Hat Text Variable', 'Red Hat Text', system-ui, sans-serif;
+  --font-code: 'Red Hat Mono Variable', 'Red Hat Mono', ui-monospace, monospace;
+
+  --storm: #17302c;
+  --storm-deep: #0e1f1c;
+  --storm-code: #112420;
+  --storm-mid: #24453f;
+  --storm-cloud-fill: #2f544c;
+  --orange: #fe8019;
+  --orange-ink: #13231f;
+  --ice: #f3f6f1;
+  --sage: #a9c7bb;
+  --paper: #e9efe9;
+  --paper-deep: #d6e1d9;
+  --quiet: #3f5a53;
+}

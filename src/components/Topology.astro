@@ -1,0 +1,17 @@
+---
+// A controller sharing 900 bots between three agents.
+const agents = [0, 112, 224];
+---
+<svg viewBox="0 0 318 176" role="img" aria-label="A controller splits 900 bots between three agents, 300 each">
+  <path d="M159 56v60M47 116V88h224v28" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="var(--ice)">
+    <rect x="94" width="130" height="56" rx="9" fill="var(--storm)" />
+    <text x="159" y="21">Controller</text>
+    <text x="159" y="43" font-size="20" font-weight="700" fill="var(--orange)">900 bots</text>
+    {agents.map((left, i) => <Fragment>
+      <rect x={left} y="116" width="94" height="56" rx="9" fill="var(--storm-cloud-fill)" />
+      <text x={left + 47} y="137">Agent {i + 1}</text>
+      <text x={left + 47} y="159" font-size="20" font-weight="700">300</text>
+    </Fragment>)}
+  </g>
+</svg>

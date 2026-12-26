@@ -1,0 +1,104 @@
+---
+title: Metrics
+description: Time the calls you care about, read the histograms and keep them.
+---
+
+Hailstorm times what you ask it to time. Wrap a call in `observe` and every agent counts how long it took and how it ended.
+
+```rust
+use hailstorm::metrics::PerformanceRegistry;
+
+struct Shopper { perf }
+
+impl Shopper {
+    pub fn new(bot) {
+        Self { perf: PerformanceRegistry::new("Shopper") }
+    }
+
+    pub async fn browse(self) {
+        self.perf.observe("browse", || get("/products")).await;
+    }
+}
+
+async fn get(path) {
+    http::get(format!("http://localhost:7878{}", path)).await?.status().as_u16()
+}
+```
+
+Use the name of the bot in `PerformanceRegistry::new`: metrics under any other name are not sent. `observe` gives back what the call returned, so you can keep working with it.
+
+## Outcomes
+
+Calls are grouped by a number, the outcome. It is whatever number the call returns, which is why the sample returns the HTTP status.
+
+| The call | Outcome |
+| --- | --- |
+| returns a number, also inside `Ok`, `Err` or `Some` | that number |
+| returns anything else, such as a response or a failed connection | `0` |
+| returns `None`, or breaks because of a mistake in the script | `-1` |
+| is cancelled because the bot is leaving | `-2` |
+
+With the sample script, a service that is down shows up as outcome `0`: there was no HTTP status to return.
+
+## Histograms
+
+Each action and outcome has a histogram of 20 buckets. The first counts the calls that took up to 10 ms, the second up to 20 ms, then 40, 80 and so on, doubling each time. The last has no limit.
+
+The example controller turns them into a sentence:
+
+```text
+Shopper browse, outcome 200: 331 calls, half within 10 ms, 95% within 20 ms
+```
+
+This means that at least 95% of the calls ended within 20 ms. It does not say how close to 20 ms they were, because a bucket only knows its limits.
+
+:::tip
+To get a percentile for the whole fleet, add the buckets of all agents first and read the total. Averaging the percentiles of each agent gives a wrong answer.
+:::
+
+## Keep the numbers
+
+The example controller prints a summary and forgets it. To keep the numbers, give the controller an actor of your own. It receives every update from every agent:
+
+```rust
+use actix::{Actor, Context, Handler};
+use hailstorm::MultiAgentUpdateMessage;
+
+struct Storage;
+
+impl Actor for Storage {
+    type Context = Context<Self>;
+}
+
+impl Handler<MultiAgentUpdateMessage> for Storage {
+    type Result = ();
+
+    fn handle(&mut self, msg: MultiAgentUpdateMessage, _ctx: &mut Self::Context) {
+        for agent in msg.0 {
+            for bot in &agent.stats {
+                for snapshot in &bot.performance {
+                    for histogram in &snapshot.histograms {
+                        save(
+                            agent.agent_id,
+                            &bot.model,
+                            &snapshot.action,
+                            histogram.status,    // the outcome
+                            &snapshot.timestamp, // when it was measured
+                            &histogram.buckets,  // calls in each bucket
+                            histogram.sum,       // total milliseconds
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+Three things to know when you write `save`:
+
+- **Counts only grow.** Each histogram holds everything since the agent started, also across tests. Keep the latest one for each agent, bot, action and outcome, and subtract the first if you want a single test.
+- **Updates arrive in any order**, and twice when an agent is connected through two others. To tell which one is the latest, compare `snapshot.timestamp`. An older one must never replace a newer one.
+- **Silence means no change.** Agents send only what changed since the last time. That goes for `bot.states` too, the number of bots in each state.
+
+[`examples/controller.rs`](https://github.com/dghilardi/hailstorm/blob/main/examples/controller.rs) is a complete program that does this. [Embedding in Rust](/docs/embedding/#your-own-controller) shows where the actor goes.

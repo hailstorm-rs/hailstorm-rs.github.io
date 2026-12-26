@@ -1,0 +1,87 @@
+---
+title: Load shapes
+description: Say how many bots are alive at each moment of a test, with one formula.
+---
+
+import LoadShape from '../../../components/LoadShape.astro';
+import { stormCurve } from '../../../examples/sample.js';
+
+A load shape is a formula that gives the number of bots at any moment of the test. Its only variable is `t`, the seconds since the start. Hailstorm works it out every 1.5 seconds, rounds it down, and starts or stops bots to match.
+
+<LoadShape formula={stormCurve} editable />
+
+A negative or impossible result counts as zero. When a curve reaches zero its bots leave, but the test goes on until you stop it.
+
+## Built-in shapes
+
+<div class="shapes not-content">
+  <LoadShape formula="rect(t)" bare />
+  <p><code>rect(x)</code> 1 from -0.5 to 0.5, and 0 elsewhere. Exactly at the edges it is 0.5.</p>
+  <LoadShape formula="tri(t)" bare />
+  <p><code>tri(x)</code> Climbs from 0 at -1 to 1 at 0, then back to 0 at 1.</p>
+  <LoadShape formula="step(t)" bare />
+  <p><code>step(x)</code> 0 before 0, and 1 after. Exactly at 0 it is 0.5.</p>
+  <LoadShape formula="trapz(t, 2, 1)" bare />
+  <p><code>trapz(x, base, top)</code> A trapezoid, <code>base</code> wide at the bottom and <code>top</code> wide at the top.</p>
+  <LoadShape formula="costrapz(t, 2, 1)" bare />
+  <p><code>costrapz(x, base, top)</code> The same, with rounded ramps.</p>
+</div>
+
+They all sit around zero and are at most 1 high. Multiply to make them taller, subtract from `t` to move them, divide to stretch them:
+
+- `200*rect((t-150)/60)` is 200 bots for one minute, from 2:00 to 3:00.
+- `200*tri((t-150)/60)` climbs for one minute, peaks at 2:30 and comes down for another.
+- `900*costrapz((t-150)/300, 1, 0.4)` lasts five minutes. It climbs for 90 seconds, holds for two minutes, and comes down.
+
+You can also use `+ - * / % ^`, `pi`, `e`, and `sqrt`, `exp`, `ln`, `abs`, `sin`, `cos`, `tan`, `floor`, `ceil`, `round`, `min`, `max` and [a few more](/docs/reference/#formulas).
+
+## Recipes
+
+Every chart covers five minutes. Edit the formula to fit your test.
+
+### A steady climb
+
+Two more bots every second, to find where things start to break.
+
+<LoadShape formula="2*t" editable />
+
+### Steps
+
+A new level every minute, long enough to read the numbers at each one.
+
+<LoadShape formula="300*min(3, floor(t/60))" editable />
+
+### A spike on top of normal traffic
+
+80 bots all the time, and a peak of 980 in the middle.
+
+<LoadShape formula="80 + 900*tri((t-150)/22)" editable />
+
+### Waves
+
+<LoadShape formula="420 + 380*sin(t/24)" editable />
+
+## Bots and requests
+
+A bot is not a request. Each one does something, then pauses for 5 seconds, so 900 bots start up to 180 actions a second. If your service takes a full second to answer, they start 150.
+
+For more pressure from the same number of bots, shorten the pause with [`set_interval_millis`](/docs/bots/#choose-what-it-does).
+
+## More than one kind of bot
+
+Each bot in the script has its own curve, and they all run together. In the settings of the example controller:
+
+```toml title="config/hailstorm-controller.toml"
+[clients_distribution]
+Shopper = "900*costrapz((t-150)/300, 1, 0.4)"
+Admin = "5"
+```
+
+A bot without a curve never starts. A curve without a bot stops the whole test from loading.
+
+<style>{`
+  .shapes { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px 20px; align-items: center; margin-block: 1.25rem; }
+  .shapes p { margin: 0; }
+  .shapes p > code:first-child { display: table; margin-bottom: 4px; padding: 2px 6px; border-radius: 5px; font: 500 .94em var(--font-code); background: var(--sl-color-bg-inline-code); }
+  .shapes p > code:not(:first-child) { font: 500 .94em var(--font-code); }
+`}</style>

@@ -1,0 +1,111 @@
+---
+title: Quick start
+description: Run your first load test, from the repository or from the desktop app.
+---
+
+import { Code, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+import LoadShape from '../../../components/LoadShape.astro';
+import Topology from '../../../components/Topology.astro';
+import { firstCurve, shopper } from '../../../examples/sample.js';
+
+A Hailstorm test has two parts. A **script** says what one bot does, and a **curve** says how many bots are alive at each moment. A bot stands for one user of your service.
+
+**Agents** are the programs that run the bots. A **controller** hands them the test, starts it, and splits the bots between them. The desktop app has one of each inside.
+
+<div class="not-content" style="max-width: 20rem; margin-block: 1.5rem"><Topology /></div>
+
+## Start something to hit
+
+The sample test calls `http://localhost:7878`. Python can answer there:
+
+```sh
+python3 -m http.server 7878 --bind 127.0.0.1
+```
+
+It answers 404, because it has no page with the names the test asks for. That is fine for a first run. Leave it running, and open another terminal.
+
+:::caution
+A load test can take a service down. Run it only against services you own or have permission to test.
+:::
+
+## Run the test
+
+<Tabs syncKey="runner">
+  <TabItem label="From the repository">
+
+You need Git, [Rust](https://rust-lang.org/tools/install/) and [`protoc`](https://protobuf.dev/installation/).
+
+<Steps>
+
+1. Get the code and start the controller.
+
+   ```sh
+   git clone https://github.com/dghilardi/hailstorm
+   cd hailstorm
+   cargo run --example controller
+   ```
+
+2. Start an agent from the same folder, in one more terminal.
+
+   ```sh
+   cargo run --example agent
+   ```
+
+</Steps>
+
+The first build takes a few minutes. Once the agent is ready the controller waits five seconds, starts the test and prints a summary every five seconds:
+
+```text
+Waiting for agents on 127.0.0.1:50051
+agents: 1, bots running: 0
+Agents ready, the test starts in 5 seconds
+agents: 1, bots running: 12
+  Shopper browse, outcome 404: 10 calls, half within 10 ms, 95% within 20 ms
+  Shopper checkout, outcome 404: 2 calls, half within 10 ms, 95% within 10 ms
+agents: 1, bots running: 30
+  Shopper browse, outcome 404: 82 calls, half within 10 ms, 95% within 10 ms
+  Shopper checkout, outcome 404: 18 calls, half within 10 ms, 95% within 10 ms
+```
+
+Each indented line is one action and one outcome, here the HTTP status. The numbers trail the test by about ten seconds.
+
+Press `Ctrl+C` in each terminal to stop. The script is in `examples/shopper.rn` and the curve in `config/hailstorm-controller.toml`: change them and start again.
+
+  </TabItem>
+  <TabItem label="Desktop app">
+
+<Steps>
+
+1. Download the [latest version](https://github.com/dghilardi/hailstorm-app/releases/latest) for Linux, macOS (Apple silicon) or Windows. The installers are not signed, so macOS and Windows ask you to confirm the first time.
+
+2. Replace the script in the editor with the [one below](#what-the-test-does).
+
+3. Under the editor, write `Shopper` in **Model** and this curve in **Expression**.
+
+   <Code code={firstCurve} lang="text" />
+
+4. Press **Load**. When the status says **Ready**, press **Start**.
+
+</Steps>
+
+The requests show up in Python's terminal: 30 bots after half a minute, none after two minutes. The app shows how the run is going, but not how fast your service answers. For that, run the test from the repository.
+
+  </TabItem>
+</Tabs>
+
+## What the test does
+
+<Code code={shopper} lang="rust" title="examples/shopper.rn" />
+
+Each `Shopper` is a bot. Every few seconds it browses the products or, less often, opens the cart. `observe` times the call and files it under the number the call returns.
+
+The curve climbs to 30 bots in 30 seconds, holds for a minute and comes back down:
+
+<LoadShape formula={firstCurve} seconds={120} />
+
+## Where to go next
+
+- [Bots](/docs/bots/): write a script for your own service.
+- [Load shapes](/docs/load-shapes/): draw spikes, steps and waves.
+- [Controller and agents](/docs/controller-and-agents/): use more than one machine.
+- [Embedding in Rust](/docs/embedding/): keep the results and add your own functions to the scripts.

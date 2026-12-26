@@ -1,54 +1,27 @@
-# Starlight Starter Kit: Basics
+# Hailstorm website
 
-[![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+The landing page and the documentation of [Hailstorm](https://github.com/dghilardi/hailstorm), published at [hailstorm-rs.github.io](https://hailstorm-rs.github.io). Built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build).
 
-```
-yarn create astro@latest -- --template starlight
-```
-
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/starlight/tree/main/examples/basics)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/starlight/tree/main/examples/basics)
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/withastro/starlight&create_from_path=examples/basics)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwithastro%2Fstarlight%2Ftree%2Fmain%2Fexamples%2Fbasics&project-name=my-starlight-docs&repository-name=my-starlight-docs)
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro + Starlight project, you'll see the following folders and files:
-
-```
-.
-├── public/
-├── src/
-│   ├── assets/
-│   ├── content/
-│   │   ├── docs/
-│   └── content.config.ts
-├── astro.config.mjs
-├── package.json
-└── tsconfig.json
+```sh
+yarn install
+yarn dev     # preview on http://localhost:4321
+yarn test    # check the formulas against the Rust library
+yarn build   # write the site to dist/
 ```
 
-Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on its file name.
+## Where things are
 
-Images can be added to `src/assets/` and embedded in Markdown with a relative link.
+| Path | What it is |
+| --- | --- |
+| `src/pages/index.astro` | Landing page |
+| `src/scripts/storm.js` | The storm on the landing page |
+| `src/content/docs/docs/` | Documentation. The order of the pages is in `astro.config.mjs` |
+| `src/scripts/shape.js` | Load formulas in JavaScript, with the same results as Hailstorm |
+| `src/examples/shopper.rn` | The sample test, copied from the crate |
+| `public/brand/` | Logo, banner and `.hsp` icon |
 
-Static assets, like favicons, can be placed in the `public/` directory.
+The sample test must stay the same as [`examples/shopper.rn`](https://github.com/dghilardi/hailstorm/blob/main/examples/shopper.rn) in the crate. A weekly check, also run on every push, fails if they differ. It does not stop the site from being published.
 
-## 🧞 Commands
+## Publishing
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `yarn install`             | Installs dependencies                            |
-| `yarn dev`             | Starts local dev server at `localhost:4321`      |
-| `yarn build`           | Build your production site to `./dist/`          |
-| `yarn preview`         | Preview your build locally, before deploying     |
-| `yarn astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `yarn astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [Starlight’s docs](https://starlight.astro.build/), read [the Astro documentation](https://docs.astro.build), or jump into the [Astro Discord server](https://astro.build/chat).
+Every push to `main` is published by the [workflow](.github/workflows/deploy.yml). **Settings > Pages > Source** has to be **GitHub Actions**.

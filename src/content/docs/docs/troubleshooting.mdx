@@ -1,0 +1,82 @@
+---
+title: Troubleshooting
+description: The errors a first test can hit, and what to do about them.
+---
+
+## The test doesn't load
+
+The controller, the app and the agent all print the reason. Script errors are long: look for the word after `item` or `reason`.
+
+### `MissingItemParameters { item: http::get`
+
+The agent can't make HTTP calls. If you use the desktop app, [update it](https://github.com/dghilardi/hailstorm-app/releases/latest): versions up to 0.3.1 didn't have them. In your own agent, [install the `http` module](/docs/embedding/#your-own-agent).
+
+### `MissingItemParameters { item: ActionTrigger::alive`
+
+The script doesn't say where `ActionTrigger` comes from. Add this at the top:
+
+```rust
+use hailstorm::bot::ActionTrigger;
+```
+
+The same goes for `PerformanceRegistry`, which is in `hailstorm::metrics`.
+
+### ``Expected type `::hailstorm::bot::ActionTrigger` but found `::std::f64` ``
+
+The script was written for an old version. Change `register_action(10.0, ...)` to `register_action(ActionTrigger::alive(10.0), ...)`.
+
+### `No bot type named 'shopper' in the script`
+
+The name next to the curve must match the struct, capital letters included. If the curve is in an environment variable, move it to the settings file: names in variables become lower case.
+
+### ``Invalid shape for model 'Shopper' - Evaluation error: function `foo`: Unknown function``
+
+The formula has a mistake. The [editor in Load shapes](/docs/load-shapes/) helps you find it.
+
+## The test loads but nothing happens
+
+### `Error connecting to parent 'http://127.0.0.1:50051'`
+
+The agent can't reach the controller and keeps trying. Check that the controller is running, that the address under `[upstream]` is right, and that a firewall doesn't block the port. A controller on another machine has to listen on `0.0.0.0`.
+
+### `Address already in use`
+
+Another program has that port, often a second agent. Give this one [another address](/docs/controller-and-agents/#more-agents-on-one-machine).
+
+### Every call has outcome 0
+
+The calls end without an HTTP status, usually because your service isn't running or the address in the script is wrong. Print the result of a call to see more:
+
+```rust
+println!("{:?}", http::get("http://localhost:7878").await);
+```
+
+### No calls in the summary
+
+Only the calls wrapped in [`observe`](/docs/metrics/) are counted, and only under the name of the bot. Check that `PerformanceRegistry::new` has the same name as the struct.
+
+## There are fewer bots than the curve asks for
+
+- The clocks of the machines differ, so an agent is ahead of the curve or behind it. See [More machines](/docs/controller-and-agents/#more-machines).
+- `running_max` or `rate_max` stops them. The app has fixed limits of 1,000 bots and 100 new ones every 1.5 seconds.
+- The numbers are late. They trail the test by about ten seconds, and five more for each extra level of agents.
+
+## The project doesn't build
+
+### ``Could not find `protoc` ``
+
+Install the [Protocol Buffers compiler](https://protobuf.dev/installation/). If it is installed somewhere unusual, set `PROTOC` to its path.
+
+### `google/protobuf/timestamp.proto: File not found`
+
+The compiler is there, but not the standard files that come with it. On Debian and Ubuntu they are in a second package:
+
+```sh
+sudo apt install protobuf-compiler libprotobuf-dev
+```
+
+## Upgrading
+
+The [changelog](https://github.com/dghilardi/hailstorm/blob/main/CHANGELOG.md) lists what changed in each version. Upgrade the controller and the agents together.
+
+Something else? [Open an issue](https://github.com/dghilardi/hailstorm/issues).

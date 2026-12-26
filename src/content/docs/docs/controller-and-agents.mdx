@@ -1,0 +1,105 @@
+---
+title: Controller and agents
+description: Run a test on more than one machine, on one level or several.
+---
+
+import Topology from '../../../components/Topology.astro';
+
+One agent is often enough. Add more when a single machine can't produce the load you need, or when it should come from different places.
+
+<div class="not-content" style="max-width: 20rem; margin-block: 1.5rem"><Topology /></div>
+
+The [repository](https://github.com/dghilardi/hailstorm) has a controller and an agent ready to run. They read their settings from `config/` and are a good base for [your own](/docs/embedding/).
+
+```sh
+cargo run --release --example controller
+cargo run --release --example agent
+```
+
+`--release` takes longer to build and gives you many more bots from the same machine.
+
+## Settings
+
+```toml title="config/hailstorm-controller.toml"
+address = "127.0.0.1:50051"        # agents connect here
+script_path = "examples/shopper.rn"
+
+[clients_distribution]             # one curve for each bot in the script
+Shopper = "30*costrapz((t-60)/120, 1, 0.5)"
+```
+
+```toml title="config/hailstorm-agent.toml"
+address = "127.0.0.1:50151"        # other agents can connect here
+
+[upstream]                         # the controller, or the agents of the level above
+controller = "http://127.0.0.1:50051"
+
+[simulation]
+running_max = 1000                 # most bots of each kind on this agent
+rate_max = 100                     # most bots of each kind it starts every 1.5 seconds
+```
+
+Environment variables that start with `hs_` replace a setting, for example `hs_address` or `hs_script_path`. For a setting inside a section, join the names with a dot and use `env`, because shells can't set such a name themselves:
+
+```sh
+env hs_simulation.running_max=5000 cargo run --release --example agent
+```
+
+Write the curves in the file, though. Names in environment variables become lower case, and `shopper` is not `Shopper`.
+
+## More agents on one machine
+
+Each needs its own port:
+
+```sh
+hs_address=127.0.0.1:50152 cargo run --release --example agent
+```
+
+## More machines
+
+1. On the controller, set `address = "0.0.0.0:50051"` so that other machines can reach it.
+2. On each agent, set `controller` to the address of that machine, for example `http://10.0.0.5:50051`.
+3. In the script, replace `localhost` with an address that every agent can reach. Each agent calls your service from its own machine.
+4. Keep the clocks of all the machines in sync, for example with NTP. The controller says at what time the test starts, and each agent follows its own clock.
+
+The test starts five seconds after the first agent is ready. Agents that arrive later join it at the right point of the curve.
+
+:::danger[Private networks only]
+The connection has no encryption and no password. Anyone who can reach an agent or the controller can read the test, and an agent runs whatever script its controller sends. Keep these ports inside a private network or a VPN.
+:::
+
+## More levels
+
+With many agents, connect them to other agents instead of the controller:
+
+```toml title="config/hailstorm-agent.toml"
+address = "0.0.0.0:50151"
+
+[upstream]
+first = "http://10.0.0.11:50151"
+second = "http://10.0.0.12:50151"
+```
+
+This agent is connected through two others, so it keeps working if one of them stops. Agents in the middle run bots too.
+
+## How the bots are shared
+
+The controller gives every agent the list of all the others, and each works out its own share. With 900 bots and 7 agents, four of them run 129 and three run 128. The total is always the one on the curve.
+
+When an agent joins, the others hand over part of their bots. When one disappears, the controller waits 60 seconds before it shares its bots between the rest.
+
+`running_max` and `rate_max` come after this. An agent that hits its limit runs fewer bots, and nobody makes up for them.
+
+## Limits on scripts
+
+These protect an agent from a script that hangs. They are set [in Rust](/docs/reference/#agent):
+
+| What | Limit |
+| --- | --- |
+| One action | 60 seconds |
+| Leaving, when the bot has something to do | 5 seconds |
+| Work of one action, waiting excluded | 1,000,000 Rune instructions |
+
+## Versions
+
+Upgrade the controller and the agents together. Different versions may disagree on how to share the bots.

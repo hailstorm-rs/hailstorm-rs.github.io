@@ -1,0 +1,130 @@
+---
+title: Embedding in Rust
+description: Build your own agent and controller, or run both inside your program.
+---
+
+Hailstorm is a library. The example programs are thin layers over it, and you can write your own when you want scripts to do more or the results to go somewhere.
+
+```toml title="Cargo.toml"
+[dependencies]
+actix = "0.13"
+hailstorm = "0.6"
+rune = "0.14"
+rune-modules = { version = "0.14", features = ["http", "json"] }
+```
+
+Building it needs [`protoc`](https://protobuf.dev/installation/).
+
+## Your own agent
+
+An agent decides what scripts can use. This one gives them HTTP calls, test users from a CSV file, and a function written in Rust:
+
+```rust
+use hailstorm::agent::builder::{AgentBuilder, SimulationParams};
+use hailstorm::simulation::rune::extension::storage::initializer::csv::CsvStorageInitializer;
+use hailstorm::simulation::rune::extension::storage::{self, StorageModuleArgs};
+
+fn script_context(agent_id: u32) -> rune::Context {
+    let mut context = rune::Context::with_default_modules().unwrap();
+    context.install(rune_modules::http::module(true).unwrap()).unwrap();
+
+    // get_bot_storage("users", bot_id) reads data/users-<agent id>.csv
+    let csv = CsvStorageInitializer::new("data".into(), agent_id.into());
+    let storage = StorageModuleArgs::default().with_initializer(csv);
+    context.install(storage::module(storage).unwrap()).unwrap();
+
+    // Scripts call this as shop::coupon()
+    let mut shop = rune::Module::with_crate("shop").unwrap();
+    shop.function("coupon", || String::from("SAVE10")).build().unwrap();
+    context.install(shop).unwrap();
+
+    context
+}
+
+#[actix::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let agent_id = 1;
+    AgentBuilder::default()
+        .agent_id(agent_id)
+        .simulation_params(SimulationParams::default().max_running(5_000))
+        .upstream([("controller".into(), "http://10.0.0.5:50051".into())].into())
+        .downstream("0.0.0.0:50151".parse()?)
+        .rune_context_builder(move |_simulation| script_context(agent_id))
+        .launch_grpc()
+        .await?;
+    Ok(())
+}
+```
+
+Every agent needs its own `agent_id`. If you leave it out, a random one is used.
+
+In the CSV file, `id` is the number of the bot and every other column is a value it can read:
+
+```csv title="data/users-1.csv"
+id,email,plan
+1,ada@example.com,pro
+2,alan@example.com,free
+```
+
+:::caution
+Functions you add must not block. Hailstorm can cancel a script that waits, but not Rust code that keeps the thread busy. Make anything slow `async`, as in `shop.function("stock", || async { … }).build()`.
+:::
+
+## Your own controller
+
+A controller takes the actor that receives the [metrics](/docs/metrics/#keep-the-numbers), and listens to messages that load, start and stop a test:
+
+```rust
+use hailstorm::controller::builder::ControllerBuilder;
+use hailstorm::controller::message::{LoadSimulation, StartSimulation};
+use hailstorm::controller::model::simulation::{BotDef, SimulationDef};
+use std::time::{Duration, SystemTime};
+
+let app = ControllerBuilder::default()
+    .metrics_storage(Storage.start())
+    .build()
+    .await;
+let controller = app.controller_addr();
+
+let test = SimulationDef::default()
+    .bots(vec![BotDef::default().model("Shopper").shape("200*rect((t-300)/600)")])
+    .script(std::fs::read_to_string("shopper.rn")?);
+controller.send(LoadSimulation::new(test)).await??;
+
+actix::spawn(async move {
+    actix::clock::sleep(Duration::from_secs(30)).await; // time for the agents to connect
+    let _ = controller.send(StartSimulation::at(SystemTime::now())).await;
+});
+
+app.launch("0.0.0.0:50051".parse()?).await?;
+```
+
+You can send these messages at any time, for example from an HTTP endpoint or at the end of a build:
+
+| Message | What it does |
+| --- | --- |
+| `LoadSimulation::new(test)` | Checks the curves and sends the test to every agent. Returns its identifier. |
+| `StartSimulation::at(time)` | Starts the loaded test at that time. |
+| `StopSimulation` | Stops the test and unloads it. |
+| `GetSimulationStatus` | Returns the state of the test and of each agent. |
+
+A script is checked by the agents, so a mistake in it shows up in the status and not when you load it. `status.outcome()` sums up the agents: `Idle`, `Pending`, `Ready`, `Running` or `Failed`. The [example controller](https://github.com/dghilardi/hailstorm/blob/main/examples/controller.rs) uses it to start when they are ready.
+
+## Both in one program
+
+Without a network, an agent and a controller can live in the same process. The desktop app works like this.
+
+```rust
+use hailstorm::agent::builder::AgentBuilder;
+use hailstorm::controller::embedded::{EmbeddedUpstream, StartEmbeddedController};
+
+let agent = AgentBuilder::default()
+    .upstream([("embedded".into(), ())].into())
+    .rune_context_builder(|_simulation| script_context(1))
+    .launch::<EmbeddedUpstream>();
+let controller = agent.clients_ref()[0].send(StartEmbeddedController).await?;
+```
+
+`controller` accepts the same messages. It does not deliver metrics: use a separate controller when you need them.
+
+The [Rust API](https://docs.rs/hailstorm) has the details of every type.

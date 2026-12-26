@@ -1,0 +1,29 @@
+---
+// One rule for every pictogram: a solid shape, hit by a hailstone in the top right corner.
+interface Props { name: 'bot' | 'curve' | 'agents' | 'metrics' | 'app' }
+const { name } = Astro.props;
+const hits = { bot: [77, 22], curve: [70, 25], agents: [73, 17], metrics: [80, 25], app: [77, 22] };
+const [x, y] = hits[name];
+const stone = 'M-11.2 -.1L-5.4 -9.4L5.6 -7.7L10.7 1.6L4.1 10.2L-6.6 8.3Z';
+---
+<svg viewBox="0 0 100 100" width="68" height="68" aria-hidden="true">
+  <mask id={`hit-${name}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+    <path fill="#fff" d="M0 0h100v100H0z" />
+    <path d={stone} transform={`translate(${x} ${y})`} stroke="#000" stroke-width="11.6" stroke-linejoin="round" />
+  </mask>
+  <g mask={`url(#hit-${name})`} fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0">
+    {name === 'bot' && <Fragment>
+      <path d="M46 14v14M27 88h40" fill="none" stroke-width="7.5" />
+      <path fill-rule="evenodd" d="M29 26h36a15 15 0 0 1 15 15v22a15 15 0 0 1-15 15H29a15 15 0 0 1-15-15V41a15 15 0 0 1 15-15Zm7 18.4a6.6 6.6 0 1 0 0 13.2a6.6 6.6 0 0 0 0-13.2Zm22 0a6.6 6.6 0 1 0 0 13.2a6.6 6.6 0 0 0 0-13.2Z" />
+    </Fragment>}
+    {name === 'curve' && <path stroke-width="6" d="M10 82C28 82 30 38 48 38H60C76 38 78 24 90 24V82Z" />}
+    {name === 'agents' && <Fragment>
+      <path d="M50 40v32M20 72V58h60v14" fill="none" stroke-width="6.5" />
+      <rect x="26" y="12" width="48" height="32" rx="9" />
+      {[9, 39, 69].map((left) => <rect x={left} y="68" width="22" height="20" rx="6" />)}
+    </Fragment>}
+    {name === 'metrics' && [[10, 60], [31, 34], [52, 46], [73, 24]].map(([left, top]) => <rect x={left} y={top} width="16" height={86 - top} rx="4" />)}
+    {name === 'app' && <path fill-rule="evenodd" d="M20 18h58a10 10 0 0 1 10 10v46a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10Zm0 11a3 3 0 0 0 0 6h22a3 3 0 0 0 0-6Zm0 45h58V52H50C35 52 35 74 20 74Z" />}
+  </g>
+  <path d={stone} transform={`translate(${x} ${y})`} fill="var(--orange)" stroke="var(--orange)" stroke-width="4.4" stroke-linejoin="round" />
+</svg>

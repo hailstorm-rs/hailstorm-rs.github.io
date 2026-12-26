@@ -1,0 +1,71 @@
+---
+title: Desktop app
+description: Write, start and stop tests from one window, and save them as .hsp files.
+---
+
+import { Image } from 'astro:assets';
+import { Code } from '@astrojs/starlight/components';
+import curveView from '../../../assets/app-curve.webp';
+import scriptView from '../../../assets/app-script.webp';
+import { firstCurve, projectFile } from '../../../examples/sample.js';
+
+[Download the app](https://github.com/dghilardi/hailstorm-app/releases/latest) for Linux, macOS (Apple silicon) or Windows. It has its own agent and controller inside, so there is nothing else to install.
+
+## Write a test
+
+<Image src={scriptView} alt="The app with a script in the editor and a test running" />
+
+The editor holds the [script](/docs/bots/). The row at the bottom gives a [curve](/docs/load-shapes/) to a bot: its name goes in **Model** and the formula in **Expression**. Press **+** to add another bot.
+
+The second button at the top left shows the curves over the first hour, and tells you what is wrong when a formula has a mistake.
+
+<Image src={curveView} alt="The app showing a wave between 40 and 800 bots over one hour" />
+
+## Run it
+
+- **Load** sends the script and the curves to the agents. The status becomes **Ready** when all of them have accepted the test. If one refuses it, its error appears under the status.
+- **Start** begins the test.
+- **Stop** ends it on every agent and unloads it. Press **Load** again to repeat it.
+
+After you change the script or a curve you have to load the test again.
+
+The agent inside the app runs up to 1,000 bots of each kind and starts up to 100 of them every 1.5 seconds, whatever the curve asks for. For more, use [agents of your own](/docs/controller-and-agents/).
+
+:::note
+The app shows whether the test is running and what each agent is doing. It does not show how fast your service answers. For that, see [Metrics](/docs/metrics/).
+:::
+
+## Save it
+
+The **File** menu has New, Open, Save and Save As. A test is saved as an `.hsp` file, which is YAML with the script and its curves:
+
+<Code code={projectFile(firstCurve)} lang="yaml" title="shopper.hsp" />
+
+You can open one from a terminal too:
+
+```sh
+hailstorm-app -p shopper.hsp
+```
+
+## Control other agents
+
+The app can drive a controller running somewhere else. List the ones you use in the settings file, and a menu to pick one appears next to the view buttons:
+
+```yaml title="hailstorm-app/config.yml"
+backends:
+  - name: Embedded
+    hostname: localhost
+    port: 54321
+  - name: Staging
+    baseUrl: https://load.example.com/api
+```
+
+The file is created the first time you start the app, in the settings folder of your system:
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/.config/hailstorm-app` |
+| macOS | `~/Library/Application Support/hailstorm-app` |
+| Windows | `%APPDATA%\hailstorm-app` |
+
+The controller has to offer the HTTP API that the app calls. The example controller does not have it. The [app's repository](https://github.com/dghilardi/hailstorm-app#web-frontend) describes the calls, and how to serve the same interface in a browser.

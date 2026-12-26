@@ -8,6 +8,7 @@ import FeatureIcon from '../components/FeatureIcon.astro';
 import Topology from '../components/Topology.astro';
 import { projectParts, stormCurve } from '../examples/sample.js';
 import codeTheme from '../styles/code-theme.json';
+import rune from '../styles/rune.tmLanguage.json';
 import '../styles/landing.css';
 
 const title = 'Hailstorm, distributed load testing in Rust';
@@ -114,7 +115,7 @@ const url = new URL('/', Astro.site);
           </div>
           <div class="code" tabindex="0" role="region" aria-label="Example .hsp file">
             <Code code={project.open} lang="yaml" theme={codeTheme} />
-            <Code code={project.script} lang="rust" theme={codeTheme} />
+            <Code code={project.script} lang={rune as any} theme={codeTheme} />
             <Code code={project.close} lang="yaml" theme={codeTheme} />
           </div>
         </div>

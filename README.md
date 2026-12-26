@@ -18,6 +18,7 @@ yarn build   # write the site to dist/
 | `src/content/docs/docs/` | Documentation. The order of the pages is in `astro.config.mjs` |
 | `src/scripts/shape.js` | Load formulas in JavaScript, with the same results as Hailstorm |
 | `src/examples/shopper.rn` | The sample test, copied from the crate |
+| `src/styles/rune.tmLanguage.json` | Colors of the Rune scripts. Mark their code blocks as `rune` |
 | `public/brand/` | Logo, banner and `.hsp` icon |
 
 The sample test must stay the same as [`examples/shopper.rn`](https://github.com/dghilardi/hailstorm/blob/main/examples/shopper.rn) in the crate. A weekly check, also run on every push, fails if they differ. It does not stop the site from being published.
